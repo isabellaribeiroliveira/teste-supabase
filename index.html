@@ -5,7 +5,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Teste GitHub + Supabase</title>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -14,17 +16,20 @@
       max-width: 600px;
       margin: auto;
     }
+
     .card {
       background: white;
       padding: 25px;
       border-radius: 12px;
     }
+
     input, button {
       padding: 12px;
       margin-top: 10px;
       width: 100%;
       box-sizing: border-box;
     }
+
     button {
       background: #3ecf8e;
       border: none;
@@ -32,125 +37,158 @@
       cursor: pointer;
       font-weight: bold;
     }
+
     li { padding: 8px; }
-    .excluir { width: auto; margin-left: 10px; }
+
+    .excluir {
+      width: auto;
+      margin-left: 10px;
+      background: #f3dada;
+    }
   </style>
 </head>
+
 <body>
   <div class="card">
     <h2>Cadastro de pessoas</h2>
+
     <input id="nome" placeholder="Digite um nome">
+
     <button onclick="salvar()">Salvar no banco</button>
-    <p id="status">Aguardando conexão...</p>
+
+    <p id="status">Iniciando conexão...</p>
+
     <h3>Registros cadastrados</h3>
+
     <ul id="lista"></ul>
   </div>
 
   <script>
-    // PREENCHA COM OS DADOS DO SEU SUPABASE
+    // CONFIGURAÇÃO DO SUPABASE
     const SUPABASE_URL = "SUA_PROJECT_URL";
     const SUPABASE_KEY = "SUA_PUBLISHABLE_KEY";
 
-    const db = supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
-    );
-async function carregar() {
-  const status = document.getElementById("status");
-
-  status.innerText = "Conectando ao Supabase...";
-
-  try {
-    const { data, error } = await db
-      .from("teste_github")
-      .select("*")
-      .order("id", { ascending: false });
-
-    if (error) {
-      status.innerText = "ERRO: " + error.message;
-      console.error(error);
-      return;
-    }
-
+    const status = document.getElementById("status");
     const lista = document.getElementById("lista");
-    lista.innerHTML = "";
 
-    data.forEach(item => {
-      const li = document.createElement("li");
-      li.textContent = item.mensagem;
-      lista.appendChild(li);
-    });
+    let db;
 
-    status.innerText =
-      "Conectado! Registros: " + data.length;
+    async function iniciar() {
+      try {
+        if (!window.supabase) {
+          throw new Error("Biblioteca Supabase não carregada.");
+        }
 
-  } catch (erro) {
-    status.innerText = "Falha na conexão: " + erro.message;
-    console.error(erro);
-  }
-}
-;
+        if (
+          SUPABASE_URL === "SUA_PROJECT_URL" ||
+          SUPABASE_KEY === "SUA_PUBLISHABLE_KEY"
+        ) {
+          throw new Error("Configure a URL e a chave do Supabase.");
+        }
 
-      if (error) {
-        document.getElementById("status").innerText =
-          "Erro: " + error.message;
-        return;
+        db = window.supabase.createClient(
+          SUPABASE_URL,
+          SUPABASE_KEY
+        );
+
+        await carregar();
+
+      } catch (erro) {
+        status.innerText = "Falha: " + erro.message;
+        console.error(erro);
       }
-
-      const lista = document.getElementById("lista");
-      lista.innerHTML = "";
-
-      data.forEach(item => {
-        const li = document.createElement("li");
-        li.append(document.createTextNode(item.mensagem));
-
-        const btn = document.createElement("button");
-        btn.innerText = "Excluir";
-        btn.className = "excluir";
-        btn.onclick = () => excluir(item.id);
-
-        li.appendChild(btn);
-        lista.appendChild(li);
-      });
-
-      document.getElementById("status").innerText =
-        "Conectado! Registros: " + data.length;
     }
 
+    // CONSULTAR REGISTROS
+    async function carregar() {
+      status.innerText = "Conectando ao Supabase...";
+
+      try {
+        const { data, error } = await db
+          .from("teste_github")
+          .select("*")
+          .order("id", { ascending: false });
+
+        if (error) throw error;
+
+        lista.innerHTML = "";
+
+        data.forEach(item => {
+          const li = document.createElement("li");
+
+          li.appendChild(
+            document.createTextNode(item.mensagem)
+          );
+
+          const btn = document.createElement("button");
+          btn.innerText = "Excluir";
+          btn.className = "excluir";
+          btn.onclick = () => excluir(item.id);
+
+          li.appendChild(btn);
+          lista.appendChild(li);
+        });
+
+        status.innerText =
+          "Conectado! Registros: " + data.length;
+
+      } catch (erro) {
+        status.innerText = "Erro: " + erro.message;
+        console.error(erro);
+      }
+    }
+
+    // SALVAR REGISTRO
     async function salvar() {
-      const nome = document.getElementById("nome").value.trim();
-      if (!nome) return alert("Digite um nome!");
+      const nome = document.getElementById("nome")
+        .value.trim();
 
-      const { error } = await db
-        .from("teste_github")
-        .insert({ mensagem: nome });
-
-      if (error) {
-        alert("Erro: " + error.message);
+      if (!nome) {
+        alert("Digite um nome!");
         return;
       }
 
-      document.getElementById("nome").value = "";
-      carregar();
+      status.innerText = "Salvando...";
+
+      try {
+        const { error } = await db
+          .from("teste_github")
+          .insert({ mensagem: nome });
+
+        if (error) throw error;
+
+        document.getElementById("nome").value = "";
+
+        await carregar();
+
+      } catch (erro) {
+        status.innerText = "Erro ao salvar: " + erro.message;
+        console.error(erro);
+      }
     }
 
+    // EXCLUIR REGISTRO
     async function excluir(id) {
       if (!confirm("Deseja excluir este registro?")) return;
 
-      const { error } = await db
-        .from("teste_github")
-        .delete()
-        .eq("id", id);
+      try {
+        const { error } = await db
+          .from("teste_github")
+          .delete()
+          .eq("id", id);
 
-      if (error) {
-        alert("Erro: " + error.message);
-        return;
+        if (error) throw error;
+
+        await carregar();
+
+      } catch (erro) {
+        status.innerText = "Erro ao excluir: " + erro.message;
+        console.error(erro);
       }
-
-      carregar();
     }
 
-    carregar();
+    // INICIAR SISTEMA
+    iniciar();
   </script>
 </body>
 </html>
