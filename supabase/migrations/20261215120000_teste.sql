@@ -1,0 +1,6 @@
+
+CREATE TABLE public.teste_github (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    mensagem TEXT NOT NULL,
+    criado_em TIMESTAMPTZ DEFAULT NOW()
+);
