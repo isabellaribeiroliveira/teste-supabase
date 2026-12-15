@@ -4,23 +4,124 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Teste de Integração</title>
+  <title>Teste GitHub + Supabase</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f8f5fa;
+      padding: 30px;
+      max-width: 600px;
+      margin: auto;
+    }
+    .card {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+    }
+    input, button {
+      padding: 12px;
+      margin-top: 10px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    button {
+      background: #3ecf8e;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    li { padding: 8px; }
+    .excluir { width: auto; margin-left: 10px; }
+  </style>
 </head>
 <body>
-  <h1>Meu primeiro projeto!</h1>
-  <p>Testando GitHub e Supabase.</p>
-
-  <button onclick="executarComando()">
-    Executar comando
-  </button>
-
-  <p id="resultado"></p>
+  <div class="card">
+    <h2>Cadastro de pessoas</h2>
+    <input id="nome" placeholder="Digite um nome">
+    <button onclick="salvar()">Salvar no banco</button>
+    <p id="status">Aguardando conexão...</p>
+    <h3>Registros cadastrados</h3>
+    <ul id="lista"></ul>
+  </div>
 
   <script>
-    function executarComando() {
-      document.getElementById("resultado").innerText =
-        "Comando executado com sucesso! 🚀";
+    // PREENCHA COM OS DADOS DO SEU SUPABASE
+    const SUPABASE_URL = "SUA_PROJECT_URL";
+    const SUPABASE_KEY = "SUA_PUBLISHABLE_KEY";
+
+    const db = supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    async function carregar() {
+      const { data, error } = await db
+        .from("teste_github")
+        .select("*")
+        .order("id", { ascending: false });
+
+      if (error) {
+        document.getElementById("status").innerText =
+          "Erro: " + error.message;
+        return;
+      }
+
+      const lista = document.getElementById("lista");
+      lista.innerHTML = "";
+
+      data.forEach(item => {
+        const li = document.createElement("li");
+        li.append(document.createTextNode(item.mensagem));
+
+        const btn = document.createElement("button");
+        btn.innerText = "Excluir";
+        btn.className = "excluir";
+        btn.onclick = () => excluir(item.id);
+
+        li.appendChild(btn);
+        lista.appendChild(li);
+      });
+
+      document.getElementById("status").innerText =
+        "Conectado! Registros: " + data.length;
     }
+
+    async function salvar() {
+      const nome = document.getElementById("nome").value.trim();
+      if (!nome) return alert("Digite um nome!");
+
+      const { error } = await db
+        .from("teste_github")
+        .insert({ mensagem: nome });
+
+      if (error) {
+        alert("Erro: " + error.message);
+        return;
+      }
+
+      document.getElementById("nome").value = "";
+      carregar();
+    }
+
+    async function excluir(id) {
+      if (!confirm("Deseja excluir este registro?")) return;
+
+      const { error } = await db
+        .from("teste_github")
+        .delete()
+        .eq("id", id);
+
+      if (error) {
+        alert("Erro: " + error.message);
+        return;
+      }
+
+      carregar();
+    }
+
+    carregar();
   </script>
 </body>
 </html>
