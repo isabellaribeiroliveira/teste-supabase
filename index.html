@@ -55,12 +55,41 @@
       SUPABASE_URL,
       SUPABASE_KEY
     );
+async function carregar() {
+  const status = document.getElementById("status");
 
-    async function carregar() {
-      const { data, error } = await db
-        .from("teste_github")
-        .select("*")
-        .order("id", { ascending: false });
+  status.innerText = "Conectando ao Supabase...";
+
+  try {
+    const { data, error } = await db
+      .from("teste_github")
+      .select("*")
+      .order("id", { ascending: false });
+
+    if (error) {
+      status.innerText = "ERRO: " + error.message;
+      console.error(error);
+      return;
+    }
+
+    const lista = document.getElementById("lista");
+    lista.innerHTML = "";
+
+    data.forEach(item => {
+      const li = document.createElement("li");
+      li.textContent = item.mensagem;
+      lista.appendChild(li);
+    });
+
+    status.innerText =
+      "Conectado! Registros: " + data.length;
+
+  } catch (erro) {
+    status.innerText = "Falha na conexão: " + erro.message;
+    console.error(erro);
+  }
+}
+;
 
       if (error) {
         document.getElementById("status").innerText =
